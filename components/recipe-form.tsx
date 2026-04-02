@@ -2,6 +2,7 @@
 
 import { useState, useEffect } from "react"
 import { useRouter } from "next/navigation"
+import { X } from "lucide-react"
 import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { supabase } from "@/lib/supabase"
@@ -10,9 +11,10 @@ import type { Category, Recipe, EffortLevel } from "@/lib/types"
 
 interface RecipeFormProps {
   recipe?: Recipe
+  initialCategoryIds?: number[]
 }
 
-export function RecipeForm({ recipe }: RecipeFormProps) {
+export function RecipeForm({ recipe, initialCategoryIds = [] }: RecipeFormProps) {
   const router = useRouter()
   const [loading, setLoading] = useState(false)
   const [categories, setCategories] = useState<Category[]>([])
@@ -20,7 +22,7 @@ export function RecipeForm({ recipe }: RecipeFormProps) {
   const [description, setDescription] = useState(recipe?.description ?? "")
   const [pdfUrl, setPdfUrl] = useState(recipe?.pdf_url ?? "")
   const [imageUrl, setImageUrl] = useState(recipe?.image_url ?? "")
-  const [categoryId, setCategoryId] = useState<number | "">(recipe?.category_id ?? "")
+  const [selectedCategoryIds, setSelectedCategoryIds] = useState<number[]>(initialCategoryIds)
   const [effortLevel, setEffortLevel] = useState<EffortLevel>(recipe?.effort_level ?? "Medium")
   const [newCategory, setNewCategory] = useState("")
 
@@ -34,6 +36,12 @@ export function RecipeForm({ recipe }: RecipeFormProps) {
       })
   }, [])
 
+  function toggleCategory(id: number) {
+    setSelectedCategoryIds((prev) =>
+      prev.includes(id) ? prev.filter((c) => c !== id) : [...prev, id]
+    )
+  }
+
   async function handleAddCategory() {
     if (!newCategory.trim()) return
     const { data, error } = await supabase
@@ -46,14 +54,18 @@ export function RecipeForm({ recipe }: RecipeFormProps) {
       return
     }
     setCategories([...categories, data])
-    setCategoryId(data.id)
+    setSelectedCategoryIds([...selectedCategoryIds, data.id])
     setNewCategory("")
   }
 
   async function handleSubmit(e: React.FormEvent) {
     e.preventDefault()
-    if (!name.trim() || !categoryId) {
-      toast.error("Name and category are required")
+    if (!name.trim()) {
+      toast.error("Name is required")
+      return
+    }
+    if (selectedCategoryIds.length === 0) {
+      toast.error("Select at least one category")
       return
     }
 
@@ -66,23 +78,44 @@ export function RecipeForm({ recipe }: RecipeFormProps) {
       pdf_url: pdfUrl.trim() || null,
       drive_file_id: driveFileId,
       image_url: imageUrl.trim() || null,
-      category_id: categoryId,
       effort_level: effortLevel,
     }
 
-    let error
+    let recipeId: number
     if (recipe) {
-      ;({ error } = await supabase.from("recipes").update(payload).eq("id", recipe.id))
+      const { error } = await supabase.from("recipes").update(payload).eq("id", recipe.id)
+      if (error) {
+        toast.error("Failed to update recipe")
+        setLoading(false)
+        return
+      }
+      recipeId = recipe.id
+
+      // Replace categories: delete old, insert new
+      await supabase.from("recipe_categories").delete().eq("recipe_id", recipeId)
     } else {
-      ;({ error } = await supabase.from("recipes").insert(payload))
+      const { data, error } = await supabase.from("recipes").insert(payload).select().single()
+      if (error) {
+        toast.error("Failed to add recipe")
+        setLoading(false)
+        return
+      }
+      recipeId = data.id
     }
 
-    setLoading(false)
-    if (error) {
-      toast.error(recipe ? "Failed to update recipe" : "Failed to add recipe")
+    // Insert category links
+    const categoryRows = selectedCategoryIds.map((categoryId) => ({
+      recipe_id: recipeId,
+      category_id: categoryId,
+    }))
+    const { error: catError } = await supabase.from("recipe_categories").insert(categoryRows)
+    if (catError) {
+      toast.error("Failed to save categories")
+      setLoading(false)
       return
     }
 
+    setLoading(false)
     toast.success(recipe ? "Recipe updated!" : "Recipe added!")
     router.push("/")
     router.refresh()
@@ -151,30 +184,41 @@ export function RecipeForm({ recipe }: RecipeFormProps) {
       </div>
 
       <div className="space-y-2">
-        <label htmlFor="category" className="text-sm font-medium">
-          Category *
-        </label>
-        <select
-          id="category"
-          required
-          value={categoryId}
-          onChange={(e) => setCategoryId(Number(e.target.value))}
-          className="flex h-9 w-full rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-        >
-          <option value="">Select a category...</option>
-          {categories.map((cat) => (
-            <option key={cat.id} value={cat.id}>
-              {cat.name}
-            </option>
-          ))}
-        </select>
+        <label className="text-sm font-medium">Categories *</label>
+        <div className="flex flex-wrap gap-2">
+          {categories.map((cat) => {
+            const isSelected = selectedCategoryIds.includes(cat.id)
+            return (
+              <button
+                key={cat.id}
+                type="button"
+                onClick={() => toggleCategory(cat.id)}
+                className={`inline-flex items-center gap-1 rounded-full px-3 py-1 text-sm font-medium border transition-colors ${
+                  isSelected
+                    ? "text-white border-transparent"
+                    : "bg-background text-muted-foreground border-input hover:bg-accent"
+                }`}
+                style={isSelected ? { backgroundColor: cat.color } : undefined}
+              >
+                {cat.name}
+                {isSelected && <X className="h-3 w-3" />}
+              </button>
+            )
+          })}
+        </div>
         <div className="flex gap-2">
           <input
             type="text"
             value={newCategory}
             onChange={(e) => setNewCategory(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault()
+                handleAddCategory()
+              }
+            }}
             className="flex h-8 flex-1 rounded-md border border-input bg-transparent px-3 py-1 text-sm shadow-sm transition-colors placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
-            placeholder="Or create new category..."
+            placeholder="Create new category..."
           />
           <Button type="button" variant="outline" size="sm" onClick={handleAddCategory}>
             Add

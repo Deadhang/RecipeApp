@@ -14,18 +14,20 @@ export default function EditRecipePage({
 }) {
   const { id } = use(params)
   const [recipe, setRecipe] = useState<Recipe | null>(null)
+  const [categoryIds, setCategoryIds] = useState<number[]>([])
   const [loading, setLoading] = useState(true)
 
   useEffect(() => {
-    supabase
-      .from("recipes")
-      .select("*")
-      .eq("id", id)
-      .single()
-      .then(({ data }) => {
-        if (data) setRecipe(data)
-        setLoading(false)
-      })
+    async function load() {
+      const [recipeRes, catsRes] = await Promise.all([
+        supabase.from("recipes").select("*").eq("id", id).single(),
+        supabase.from("recipe_categories").select("category_id").eq("recipe_id", id),
+      ])
+      if (recipeRes.data) setRecipe(recipeRes.data)
+      if (catsRes.data) setCategoryIds(catsRes.data.map((rc) => rc.category_id))
+      setLoading(false)
+    }
+    load()
   }, [id])
 
   if (loading) {
@@ -60,7 +62,7 @@ export default function EditRecipePage({
         Back to recipe
       </Link>
       <h1 className="text-2xl font-bold mb-6">Edit Recipe</h1>
-      <RecipeForm recipe={recipe} />
+      <RecipeForm recipe={recipe} initialCategoryIds={categoryIds} />
     </div>
   )
 }

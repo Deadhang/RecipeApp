@@ -4,10 +4,10 @@ import { cn } from "@/lib/utils"
 import { RatingStars } from "@/components/rating-stars"
 import { EffortBadge } from "@/components/effort-badge"
 import { CategoryBadge } from "@/components/category-badge"
-import type { RecipeWithCategory } from "@/lib/types"
+import type { RecipeWithCategories } from "@/lib/types"
 
 interface RecipeCardProps {
-  recipe: RecipeWithCategory
+  recipe: RecipeWithCategories
   cookCount?: number
 }
 
@@ -37,13 +37,14 @@ export function RecipeCard({ recipe, cookCount = 0 }: RecipeCardProps) {
               {recipe.description}
             </p>
           )}
-          <div className="flex items-center gap-2 flex-wrap">
-            {recipe.categories && (
+          <div className="flex items-center gap-1.5 flex-wrap">
+            {recipe.recipe_categories?.map((rc) => (
               <CategoryBadge
-                name={recipe.categories.name}
-                color={recipe.categories.color}
+                key={rc.category_id}
+                name={rc.categories.name}
+                color={rc.categories.color}
               />
-            )}
+            ))}
             <EffortBadge level={recipe.effort_level} />
           </div>
           <div className="flex items-center justify-between pt-1">

@@ -15,18 +15,23 @@ export interface Recipe {
   pdf_url: string | null
   drive_file_id: string | null
   image_url: string | null
-  category_id: number
   effort_level: EffortLevel
   rating: number | null
   created_at: string
   updated_at: string
 }
 
-export interface RecipeWithCategory extends Recipe {
+export interface RecipeCategory {
+  recipe_id: number
+  category_id: number
   categories: Category
 }
 
-export interface RecipeWithStats extends RecipeWithCategory {
+export interface RecipeWithCategories extends Recipe {
+  recipe_categories: RecipeCategory[]
+}
+
+export interface RecipeWithStats extends RecipeWithCategories {
   cook_count: number
   last_cooked: string | null
 }

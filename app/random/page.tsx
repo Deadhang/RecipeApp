@@ -6,13 +6,13 @@ import { Shuffle, UtensilsCrossed } from "lucide-react"
 import { Button } from "@/components/ui/button"
 import { RecipeCard } from "@/components/recipe-card"
 import { supabase } from "@/lib/supabase"
-import type { RecipeWithCategory, Category, EffortLevel } from "@/lib/types"
+import type { RecipeWithCategories, Category, EffortLevel } from "@/lib/types"
 
 export default function RandomPage() {
   const [categories, setCategories] = useState<Category[]>([])
   const [categoryId, setCategoryId] = useState<number | null>(null)
   const [maxEffort, setMaxEffort] = useState<EffortLevel | null>(null)
-  const [selected, setSelected] = useState<RecipeWithCategory | null>(null)
+  const [selected, setSelected] = useState<RecipeWithCategories | null>(null)
   const [cookCount, setCookCount] = useState(0)
   const [spinning, setSpinning] = useState(false)
   const [noRecipes, setNoRecipes] = useState(false)
@@ -31,11 +31,8 @@ export default function RandomPage() {
     setSpinning(true)
     setNoRecipes(false)
 
-    let query = supabase.from("recipes").select("*, categories(*)")
+    let query = supabase.from("recipes").select("*, recipe_categories(category_id, categories(*))")
 
-    if (categoryId) {
-      query = query.eq("category_id", categoryId)
-    }
     if (maxEffort) {
       const effortOrder: EffortLevel[] = ["Easy", "Medium", "Hard"]
       const maxIndex = effortOrder.indexOf(maxEffort)
@@ -44,7 +41,16 @@ export default function RandomPage() {
     }
 
     const { data } = await query
-    if (!data || data.length === 0) {
+    let filtered = (data ?? []) as RecipeWithCategories[]
+
+    // Filter by category client-side (junction table)
+    if (categoryId) {
+      filtered = filtered.filter((r) =>
+        r.recipe_categories?.some((rc) => rc.category_id === categoryId)
+      )
+    }
+
+    if (filtered.length === 0) {
       setSelected(null)
       setNoRecipes(true)
       setSpinning(false)
@@ -52,22 +58,22 @@ export default function RandomPage() {
     }
 
     // Simulate a brief "spinning" effect
-    const finalIndex = Math.floor(Math.random() * data.length)
+    const finalIndex = Math.floor(Math.random() * filtered.length)
     let count = 0
     const interval = setInterval(() => {
-      const randomIndex = Math.floor(Math.random() * data.length)
-      setSelected(data[randomIndex] as RecipeWithCategory)
+      const randomIndex = Math.floor(Math.random() * filtered.length)
+      setSelected(filtered[randomIndex])
       count++
       if (count > 8) {
         clearInterval(interval)
-        setSelected(data[finalIndex] as RecipeWithCategory)
+        setSelected(filtered[finalIndex])
         setSpinning(false)
 
         // Load cook count for selected recipe
         supabase
           .from("cook_log")
           .select("id", { count: "exact" })
-          .eq("recipe_id", data[finalIndex].id)
+          .eq("recipe_id", filtered[finalIndex].id)
           .then(({ count: c }) => {
             setCookCount(c ?? 0)
           })

@@ -5,7 +5,7 @@ import { UtensilsCrossed } from "lucide-react"
 import { RecipeCard } from "@/components/recipe-card"
 import { RecipeFilters } from "@/components/recipe-filters"
 import { supabase } from "@/lib/supabase"
-import type { RecipeWithCategory, EffortLevel } from "@/lib/types"
+import type { RecipeWithCategories, EffortLevel } from "@/lib/types"
 
 interface Filters {
   search: string
@@ -15,7 +15,7 @@ interface Filters {
 }
 
 export default function HomePage() {
-  const [recipes, setRecipes] = useState<RecipeWithCategory[]>([])
+  const [recipes, setRecipes] = useState<RecipeWithCategories[]>([])
   const [cookCounts, setCookCounts] = useState<Record<number, number>>({})
   const [filters, setFilters] = useState<Filters>({
     search: "",
@@ -29,11 +29,8 @@ export default function HomePage() {
     setLoading(true)
     let query = supabase
       .from("recipes")
-      .select("*, categories(*)")
+      .select("*, recipe_categories(category_id, categories(*))")
 
-    if (filters.categoryId) {
-      query = query.eq("category_id", filters.categoryId)
-    }
     if (filters.effortLevel) {
       query = query.eq("effort_level", filters.effortLevel)
     }
@@ -50,9 +47,16 @@ export default function HomePage() {
     }
 
     const { data } = await query
-    if (data) {
-      setRecipes(data as RecipeWithCategory[])
+    let filtered = (data ?? []) as RecipeWithCategories[]
+
+    // Filter by category (client-side since it's a junction table)
+    if (filters.categoryId) {
+      filtered = filtered.filter((r) =>
+        r.recipe_categories?.some((rc) => rc.category_id === filters.categoryId)
+      )
     }
+
+    setRecipes(filtered)
 
     // Load cook counts
     const { data: logs } = await supabase
@@ -67,11 +71,11 @@ export default function HomePage() {
       setCookCounts(counts)
 
       // Sort by most cooked if selected
-      if (filters.sortBy === "cooked" && data) {
-        const sorted = [...data].sort(
+      if (filters.sortBy === "cooked") {
+        const sorted = [...filtered].sort(
           (a, b) => (counts[b.id] || 0) - (counts[a.id] || 0)
         )
-        setRecipes(sorted as RecipeWithCategory[])
+        setRecipes(sorted)
       }
     }
     setLoading(false)

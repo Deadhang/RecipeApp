@@ -32,10 +32,10 @@ export default function StatsPage() {
 
   useEffect(() => {
     async function loadStats() {
-      // Load all recipes with categories
+      // Load all recipes with categories via junction table
       const { data: recipes } = await supabase
         .from("recipes")
-        .select("id, name, effort_level, rating, category_id, categories(name, color)")
+        .select("id, name, effort_level, rating, recipe_categories(category_id, categories(name, color))")
 
       // Load all cook logs
       const { data: logs } = await supabase
@@ -77,16 +77,19 @@ export default function StatsPage() {
       setTopRecipes(sorted.filter((r) => r.cook_count > 0).slice(0, 10))
       setNeverCooked(sorted.filter((r) => r.cook_count === 0))
 
-      // Category stats
+      // Category stats - count each category across all recipes (many-to-many)
       const catMap: Record<string, CategoryStat> = {}
       recipes.forEach((r) => {
-        const cat = r.categories as unknown as Category
-        if (cat) {
-          if (!catMap[cat.name]) {
-            catMap[cat.name] = { name: cat.name, color: cat.color, count: 0 }
+        const rcs = r.recipe_categories as unknown as { category_id: number; categories: Category }[] | null
+        rcs?.forEach((rc) => {
+          const cat = rc.categories
+          if (cat) {
+            if (!catMap[cat.name]) {
+              catMap[cat.name] = { name: cat.name, color: cat.color, count: 0 }
+            }
+            catMap[cat.name].count++
           }
-          catMap[cat.name].count++
-        }
+        })
       })
       setCategoryStats(
         Object.values(catMap).sort((a, b) => b.count - a.count)

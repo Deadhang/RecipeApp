@@ -18,11 +18,17 @@ create table recipes (
   pdf_url text,
   drive_file_id text,
   image_url text,
-  category_id bigint not null references categories (id),
   effort_level effort_level not null default 'Medium',
   rating smallint check (rating >= 1 and rating <= 5),
   created_at timestamptz not null default now(),
   updated_at timestamptz not null default now()
+);
+
+-- Junction table: recipe <-> category (many-to-many)
+create table recipe_categories (
+  recipe_id bigint not null references recipes (id) on delete cascade,
+  category_id bigint not null references categories (id) on delete cascade,
+  primary key (recipe_id, category_id)
 );
 
 -- Cook log table
@@ -35,7 +41,8 @@ create table cook_log (
 );
 
 -- Indexes
-create index idx_recipes_category_id on recipes (category_id);
+create index idx_recipe_categories_recipe on recipe_categories (recipe_id);
+create index idx_recipe_categories_category on recipe_categories (category_id);
 create index idx_recipes_effort_level on recipes (effort_level);
 create index idx_cook_log_recipe_id on cook_log (recipe_id);
 create index idx_cook_log_cooked_on on cook_log (cooked_on);
@@ -57,4 +64,5 @@ create trigger recipes_updated_at
 -- Disable RLS (no auth needed)
 alter table categories disable row level security;
 alter table recipes disable row level security;
+alter table recipe_categories disable row level security;
 alter table cook_log disable row level security;

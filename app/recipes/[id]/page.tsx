@@ -12,7 +12,7 @@ import { CategoryBadge } from "@/components/category-badge"
 import { PdfViewer } from "@/components/pdf-viewer"
 import { CookLogDialog } from "@/components/cook-log-dialog"
 import { supabase } from "@/lib/supabase"
-import type { RecipeWithCategory, CookLog } from "@/lib/types"
+import type { RecipeWithCategories, CookLog } from "@/lib/types"
 
 export default function RecipeDetailPage({
   params,
@@ -21,7 +21,7 @@ export default function RecipeDetailPage({
 }) {
   const { id } = use(params)
   const router = useRouter()
-  const [recipe, setRecipe] = useState<RecipeWithCategory | null>(null)
+  const [recipe, setRecipe] = useState<RecipeWithCategories | null>(null)
   const [cookLogs, setCookLogs] = useState<CookLog[]>([])
   const [loading, setLoading] = useState(true)
 
@@ -29,7 +29,7 @@ export default function RecipeDetailPage({
     const [recipeRes, logsRes] = await Promise.all([
       supabase
         .from("recipes")
-        .select("*, categories(*)")
+        .select("*, recipe_categories(category_id, categories(*))")
         .eq("id", id)
         .single(),
       supabase
@@ -39,7 +39,7 @@ export default function RecipeDetailPage({
         .order("cooked_on", { ascending: false }),
     ])
 
-    if (recipeRes.data) setRecipe(recipeRes.data as RecipeWithCategory)
+    if (recipeRes.data) setRecipe(recipeRes.data as RecipeWithCategories)
     if (logsRes.data) setCookLogs(logsRes.data)
     setLoading(false)
   }, [id])
@@ -115,13 +115,14 @@ export default function RecipeDetailPage({
             {recipe.description && (
               <p className="text-muted-foreground">{recipe.description}</p>
             )}
-            <div className="flex items-center gap-3 flex-wrap">
-              {recipe.categories && (
+            <div className="flex items-center gap-2 flex-wrap">
+              {recipe.recipe_categories?.map((rc) => (
                 <CategoryBadge
-                  name={recipe.categories.name}
-                  color={recipe.categories.color}
+                  key={rc.category_id}
+                  name={rc.categories.name}
+                  color={rc.categories.color}
                 />
-              )}
+              ))}
               <EffortBadge level={recipe.effort_level} />
               <span className="text-sm text-muted-foreground">
                 Cooked {cookLogs.length} time{cookLogs.length !== 1 ? "s" : ""}
