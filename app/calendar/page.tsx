@@ -2,11 +2,12 @@
 
 import { useState, useEffect, useCallback } from "react"
 import Link from "next/link"
-import { ChevronLeft, ChevronRight } from "lucide-react"
+import { ChevronLeft, ChevronRight, Plus, Search, X } from "lucide-react"
+import { toast } from "sonner"
 import { Button } from "@/components/ui/button"
 import { supabase } from "@/lib/supabase"
 import { cn } from "@/lib/utils"
-import type { CookLogWithRecipe } from "@/lib/types"
+import type { Recipe, CookLogWithRecipe } from "@/lib/types"
 
 function getDaysInMonth(year: number, month: number) {
   return new Date(year, month + 1, 0).getDate()
@@ -20,6 +21,11 @@ export default function CalendarPage() {
   const [currentDate, setCurrentDate] = useState(() => new Date())
   const [logs, setLogs] = useState<CookLogWithRecipe[]>([])
   const [selectedDay, setSelectedDay] = useState<number | null>(null)
+  const [addingMeal, setAddingMeal] = useState(false)
+  const [allRecipes, setAllRecipes] = useState<Recipe[]>([])
+  const [recipeSearch, setRecipeSearch] = useState("")
+  const [mealNotes, setMealNotes] = useState("")
+  const [savingMeal, setSavingMeal] = useState(false)
 
   const year = currentDate.getFullYear()
   const month = currentDate.getMonth()
@@ -43,7 +49,57 @@ export default function CalendarPage() {
   useEffect(() => {
     loadLogs()
     setSelectedDay(null)
+    setAddingMeal(false)
   }, [loadLogs])
+
+  async function loadRecipes() {
+    const { data } = await supabase
+      .from("recipes")
+      .select("*")
+      .order("name")
+    if (data) setAllRecipes(data)
+  }
+
+  function startAddMeal() {
+    setAddingMeal(true)
+    setRecipeSearch("")
+    setMealNotes("")
+    if (allRecipes.length === 0) loadRecipes()
+  }
+
+  function cancelAddMeal() {
+    setAddingMeal(false)
+    setRecipeSearch("")
+    setMealNotes("")
+  }
+
+  async function addMealForDay(recipeId: number) {
+    if (!selectedDay) return
+    setSavingMeal(true)
+    const dateStr = `${year}-${String(month + 1).padStart(2, "0")}-${String(selectedDay).padStart(2, "0")}`
+
+    const { error } = await supabase.from("cook_log").insert({
+      recipe_id: recipeId,
+      cooked_on: dateStr,
+      notes: mealNotes.trim() || null,
+    })
+
+    setSavingMeal(false)
+    if (error) {
+      toast.error("Failed to add meal")
+      return
+    }
+
+    toast.success("Meal added!")
+    setAddingMeal(false)
+    setRecipeSearch("")
+    setMealNotes("")
+    loadLogs()
+  }
+
+  const filteredRecipes = allRecipes.filter((r) =>
+    r.name.toLowerCase().includes(recipeSearch.toLowerCase())
+  )
 
   function prevMonth() {
     setCurrentDate(new Date(year, month - 1, 1))
@@ -142,16 +198,25 @@ export default function CalendarPage() {
       {/* Selected day detail */}
       {selectedDay && (
         <div className="rounded-lg border p-4 space-y-3">
-          <h3 className="font-semibold">
-            {new Date(year, month, selectedDay).toLocaleDateString("en-US", {
-              weekday: "long",
-              month: "long",
-              day: "numeric",
-            })}
-          </h3>
-          {getLogsForDay(selectedDay).length === 0 ? (
+          <div className="flex items-center justify-between">
+            <h3 className="font-semibold">
+              {new Date(year, month, selectedDay).toLocaleDateString("en-US", {
+                weekday: "long",
+                month: "long",
+                day: "numeric",
+              })}
+            </h3>
+            {!addingMeal && (
+              <Button size="sm" variant="outline" className="gap-1" onClick={startAddMeal}>
+                <Plus className="h-4 w-4" />
+                Add Meal
+              </Button>
+            )}
+          </div>
+          {getLogsForDay(selectedDay).length === 0 && !addingMeal && (
             <p className="text-sm text-muted-foreground">No recipes cooked this day.</p>
-          ) : (
+          )}
+          {getLogsForDay(selectedDay).length > 0 && (
             <div className="divide-y">
               {getLogsForDay(selectedDay).map((log) => (
                 <div key={log.id} className="py-2">
@@ -166,6 +231,57 @@ export default function CalendarPage() {
                   )}
                 </div>
               ))}
+            </div>
+          )}
+
+          {/* Add meal picker */}
+          {addingMeal && (
+            <div className="space-y-3 border-t pt-3">
+              <div className="flex items-center justify-between">
+                <p className="text-sm font-medium">Pick a recipe</p>
+                <Button size="icon" variant="ghost" className="h-7 w-7" onClick={cancelAddMeal}>
+                  <X className="h-4 w-4" />
+                </Button>
+              </div>
+              <div className="relative">
+                <Search className="absolute left-2.5 top-2.5 h-4 w-4 text-muted-foreground" />
+                <input
+                  type="text"
+                  placeholder="Search recipes..."
+                  value={recipeSearch}
+                  onChange={(e) => setRecipeSearch(e.target.value)}
+                  className="flex h-9 w-full rounded-md border border-input bg-transparent pl-9 pr-3 py-1 text-sm shadow-sm transition-colors focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  autoFocus
+                />
+              </div>
+              <textarea
+                value={mealNotes}
+                onChange={(e) => setMealNotes(e.target.value)}
+                rows={1}
+                className="flex w-full rounded-md border border-input bg-transparent px-3 py-2 text-sm shadow-sm placeholder:text-muted-foreground focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                placeholder="Notes (optional)"
+              />
+              <div className="max-h-48 overflow-y-auto space-y-1">
+                {filteredRecipes.length === 0 ? (
+                  <p className="text-sm text-muted-foreground py-2 text-center">
+                    {allRecipes.length === 0 ? "Loading recipes..." : "No recipes found"}
+                  </p>
+                ) : (
+                  filteredRecipes.map((recipe) => (
+                    <button
+                      key={recipe.id}
+                      onClick={() => addMealForDay(recipe.id)}
+                      disabled={savingMeal}
+                      className="w-full text-left rounded-md px-3 py-2 text-sm hover:bg-accent transition-colors flex items-center justify-between"
+                    >
+                      <span className="truncate">{recipe.name}</span>
+                      <span className="text-xs text-muted-foreground shrink-0 ml-2">
+                        {recipe.effort_level}
+                      </span>
+                    </button>
+                  ))
+                )}
+              </div>
             </div>
           )}
         </div>
