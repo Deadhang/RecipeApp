@@ -97,6 +97,16 @@ export default function CalendarPage() {
     loadLogs()
   }
 
+  async function deleteLog(logId: number) {
+    const { error } = await supabase.from("cook_log").delete().eq("id", logId)
+    if (error) {
+      toast.error("Failed to remove meal")
+      return
+    }
+    toast.success("Meal removed")
+    loadLogs()
+  }
+
   const filteredRecipes = allRecipes.filter((r) =>
     r.name.toLowerCase().includes(recipeSearch.toLowerCase())
   )
@@ -219,16 +229,26 @@ export default function CalendarPage() {
           {getLogsForDay(selectedDay).length > 0 && (
             <div className="divide-y">
               {getLogsForDay(selectedDay).map((log) => (
-                <div key={log.id} className="py-2">
-                  <Link
-                    href={`/recipes/${log.recipe_id}`}
-                    className="text-sm font-medium hover:text-primary transition-colors"
+                <div key={log.id} className="py-2 flex items-start justify-between gap-2">
+                  <div className="min-w-0">
+                    <Link
+                      href={`/recipes/${log.recipe_id}`}
+                      className="text-sm font-medium hover:text-primary transition-colors"
+                    >
+                      {log.recipes?.name ?? "Unknown recipe"}
+                    </Link>
+                    {log.notes && (
+                      <p className="text-xs text-muted-foreground mt-0.5">{log.notes}</p>
+                    )}
+                  </div>
+                  <Button
+                    size="icon"
+                    variant="ghost"
+                    className="h-7 w-7 shrink-0 text-muted-foreground hover:text-destructive"
+                    onClick={() => deleteLog(log.id)}
                   >
-                    {log.recipes?.name ?? "Unknown recipe"}
-                  </Link>
-                  {log.notes && (
-                    <p className="text-xs text-muted-foreground mt-0.5">{log.notes}</p>
-                  )}
+                    <X className="h-3.5 w-3.5" />
+                  </Button>
                 </div>
               ))}
             </div>
