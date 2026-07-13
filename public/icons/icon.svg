@@ -1,7 +1,43 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- White background -->
   <rect width="512" height="512" fill="#ffffff"/>
-  <ellipse cx="192" cy="248" rx="90" ry="52" transform="rotate(-40 192 248)" fill="#1a3d2b"/>
-  <ellipse cx="320" cy="248" rx="90" ry="52" transform="rotate(40 320 248)" fill="#1a3d2b"/>
-  <rect x="244" y="240" width="24" height="110" rx="12" fill="#1a3d2b"/>
-  <ellipse cx="256" cy="370" rx="110" ry="48" fill="#1a3d2b"/>
+
+  <!-- Book shadow/outline (thick brown border) -->
+  <rect x="68" y="55" width="360" height="400" rx="36" fill="#3d2b1a"/>
+
+  <!-- Book spine (left strip, dark green) -->
+  <rect x="68" y="55" width="72" height="400" rx="16" fill="#3d2b1a"/>
+  <rect x="78" y="65" width="52" height="380" rx="10" fill="#5a7a52"/>
+
+  <!-- Book main cover (sage green) -->
+  <rect x="120" y="65" width="298" height="380" rx="20" fill="#8cbd8a"/>
+  <!-- Right side rounding continuation -->
+  <rect x="120" y="65" width="20" height="380" fill="#8cbd8a"/>
+
+  <!-- Book clasp bump on right edge -->
+  <rect x="408" y="215" width="20" height="80" rx="10" fill="#3d2b1a"/>
+  <rect x="412" y="222" width="12" height="66" rx="6" fill="#5a7a52"/>
+
+  <!-- Chef hat base band (brown outline) -->
+  <rect x="168" y="270" width="178" height="42" rx="8" fill="#3d2b1a"/>
+  <!-- Orange stripe -->
+  <rect x="176" y="278" width="162" height="26" rx="5" fill="#f0922a"/>
+
+  <!-- Chef hat puff top (cream, brown outline) - three bumps -->
+  <!-- Left bump -->
+  <ellipse cx="210" cy="220" rx="46" ry="62" fill="#3d2b1a"/>
+  <ellipse cx="210" cy="220" rx="38" ry="54" fill="#f5d98a"/>
+  <!-- Center bump (tallest) -->
+  <ellipse cx="258" cy="200" rx="52" ry="76" fill="#3d2b1a"/>
+  <ellipse cx="258" cy="200" rx="44" ry="68" fill="#f5d98a"/>
+  <!-- Right bump -->
+  <ellipse cx="306" cy="220" rx="46" ry="62" fill="#3d2b1a"/>
+  <ellipse cx="306" cy="220" rx="38" ry="54" fill="#f5d98a"/>
+
+  <!-- Hat base rectangle (covers bottom of bumps) -->
+  <rect x="164" y="258" width="186" height="22" rx="4" fill="#f5d98a"/>
+
+  <!-- Bookmark ribbon -->
+  <polygon points="186,455 186,510 232,490 278,510 278,455" fill="#3d2b1a"/>
+  <polygon points="194,455 194,500 232,483 270,500 270,455" fill="#f5d98a"/>
 </svg>
