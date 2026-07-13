@@ -6,6 +6,9 @@ import "./globals.css"
 export const metadata: Metadata = {
   title: "Recipe Book",
   description: "Manage and discover your favorite recipes",
+  icons: {
+    apple: "/icons/apple-touch-icon.png",
+  },
 }
 
 export default function RootLayout({

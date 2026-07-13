@@ -1,4 +1,7 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 512 512">
-  <rect width="512" height="512" rx="96" fill="#171717"/>
-  <text x="256" y="300" font-size="280" text-anchor="middle" font-family="sans-serif">🍳</text>
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <rect width="512" height="512" fill="#ffffff"/>
+  <ellipse cx="192" cy="248" rx="90" ry="52" transform="rotate(-40 192 248)" fill="#1a3d2b"/>
+  <ellipse cx="320" cy="248" rx="90" ry="52" transform="rotate(40 320 248)" fill="#1a3d2b"/>
+  <rect x="244" y="240" width="24" height="110" rx="12" fill="#1a3d2b"/>
+  <ellipse cx="256" cy="370" rx="110" ry="48" fill="#1a3d2b"/>
 </svg>
